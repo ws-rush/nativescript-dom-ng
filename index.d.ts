@@ -1,75 +1,89 @@
 import type * as NS from '@nativescript/core';
 
-/** A constructor accepted by the runtime's class makers. */
+/** A constructor accepted by the runtime's class makers (includes abstract base classes like ViewBase). */
+export type AbstractConstructor<T = object> = abstract new (...args: any[]) => T;
+/** A concrete constructor that can be instantiated with `new`. */
 export type Constructor<T = object> = new (...args: any[]) => T;
 export interface MakerOptions {
-  name?: string;
-  force?: boolean;
-  childrenPolicy?: 'layout' | 'content' | 'builder' | 'none' | {
-    insertion?: (child: any, ref: any) => void;
-    removal?: (child: any) => void;
-  };
+	name?: string;
+	force?: boolean;
+	childrenPolicy?: 'layout' | 'content' | 'builder' | 'none' | {
+		insertion?: (child: any, ref: any) => void;
+		removal?: (child: any) => void;
+	};
+}
+export interface TemplateReceiverOptions extends MakerOptions {
+	templateProps?: string[];
+	loadingEvents?: string[];
+	itemEvents?: string[];
+}
+export interface TabViewMakerOptions extends MakerOptions {
+	itemView?: AbstractConstructor;
+}
+export interface TabViewItemMakerOptions extends MakerOptions {
+	parentView?: AbstractConstructor;
+	contentProp?: string;
 }
 export interface EventOption { bubbles?: boolean; captures?: boolean; cancelable?: boolean; }
 export interface TweakableStatics {
-  initTweaks(self: any): void;
-  getEventMap(fromEvent: string): string;
-  getEventOption(type: string): EventOption | undefined;
-  mapEvent(fromEvent: string, toEvent: string): void;
-  mapProp(fromProp: string, toProp: string): void;
-  defineEventOption(type: string, option: EventOption): void;
+	initTweaks(self: any): void;
+	getEventMap(fromEvent: string): string;
+	getEventOption(type: string): EventOption | undefined;
+	mapEvent(fromEvent: string, toEvent: string): void;
+	mapProp(fromProp: string, toProp: string): void;
+	defineEventOption(type: string, option: EventOption): void;
 }
 /** The undom methods installed when a class is registered as an element. */
 export interface DOMNode {
-  readonly nodeType: number;
-  readonly nodeName: string;
-  readonly parentNode: DOMNode | null;
-  readonly childNodes: DOMNode[];
-  readonly firstChild: DOMNode | null;
-  readonly lastChild: DOMNode | null;
-  readonly nextSibling: DOMNode | null;
-  textContent: string;
-  appendChild<T extends DOMNode>(child: T): T;
-  insertBefore<T extends DOMNode>(child: T, ref: DOMNode | null): T;
-  removeChild<T extends DOMNode>(child: T): T;
-  cloneNode(deep?: boolean): DOMNode;
-  remove(): void;
-  addEventListener(type: string, listener: any, options?: any): void;
-  removeEventListener(type: string, listener: any, options?: any): void;
-  dispatchEvent(event: any): boolean;
+	readonly nodeType: number;
+	readonly nodeName: string;
+	readonly parentNode: DOMNode | null;
+	readonly childNodes: DOMNode[];
+	readonly firstChild: DOMNode | null;
+	readonly lastChild: DOMNode | null;
+	readonly nextSibling: DOMNode | null;
+	textContent: string;
+	appendChild<T extends DOMNode>(child: T): T;
+	insertBefore<T extends DOMNode>(child: T, ref: DOMNode | null): T;
+	removeChild<T extends DOMNode>(child: T): T;
+	cloneNode(deep?: boolean): DOMNode;
+	remove(): void;
+	addEventListener(type: string, listener: any, options?: any): void;
+	removeEventListener(type: string, listener: any, options?: any): void;
+	dispatchEvent(event: any): boolean;
 }
 export interface DOMElement extends DOMNode {
-  readonly tagName: string;
-  readonly localName: string;
-  setAttribute(name: string, value: any): void;
-  getAttribute(name: string): any;
-  removeAttribute(name: string): void;
-  setAttributeNS(namespace: string | null, name: string, value: any): void;
-  getAttributeNS(namespace: string | null, name: string): any;
-  removeAttributeNS(namespace: string | null, name: string): void;
+	readonly tagName: string;
+	readonly localName: string;
+	setAttribute(name: string, value: any): void;
+	getAttribute(name: string): any;
+	removeAttribute(name: string): void;
+	setAttributeNS(namespace: string | null, name: string, value: any): void;
+	getAttributeNS(namespace: string | null, name: string): any;
+	removeAttributeNS(namespace: string | null, name: string): void;
 }
 export type RegisteredElement<C extends Constructor> = C & TweakableStatics & (new (...args: any[]) => InstanceType<C> & DOMElement);
 /** Makers wrap native constructors; they do not by themselves register undom elements. */
-export interface Maker<B extends Constructor> {
-  (): B;
-  <C extends B>(base: C, options?: MakerOptions): C;
-  (base: undefined, options?: MakerOptions): B;
-  master(): B;
-  master<C extends B>(base: C, options?: MakerOptions): C;
-  master(base: undefined, options?: MakerOptions): B;
+export interface Maker<B extends AbstractConstructor, O extends MakerOptions = MakerOptions> {
+	(): B;
+	<C extends B>(base: C, options?: O): C;
+	(base: undefined, options?: O): B;
+	master(): B;
+	master<C extends B>(base: C, options?: O): C;
+	master(base: undefined, options?: O): B;
 }
 export interface TweakableMaker {
-  (): typeof Object & TweakableStatics;
-  <C extends Constructor>(base: C, options?: MakerOptions): C & TweakableStatics;
-  master(): typeof Object & TweakableStatics;
-  master<C extends Constructor>(base: C, options?: MakerOptions): C & TweakableStatics;
+	(): typeof Object & TweakableStatics;
+	<C extends AbstractConstructor>(base: C, options?: MakerOptions): C & TweakableStatics;
+	master(): typeof Object & TweakableStatics;
+	master<C extends AbstractConstructor>(base: C, options?: MakerOptions): C & TweakableStatics;
 }
 export const makeTweakable: TweakableMaker;
 export const makeView: Maker<typeof NS.ViewBase>;
 export const makeLayout: Maker<typeof NS.LayoutBase>;
 export const makeText: Maker<typeof NS.TextBase>;
 export const makeEditableText: Maker<typeof NS.EditableTextBase>;
-export const makeTemplateReceiver: Maker<typeof NS.ViewBase>;
+export const makeTemplateReceiver: Maker<typeof NS.ViewBase, TemplateReceiverOptions>;
 
 export const makeAbsoluteLayout: Maker<typeof NS.AbsoluteLayout>;
 export const makeActionBar: Maker<typeof NS.ActionBar>;
@@ -102,8 +116,8 @@ export const makeSlider: Maker<typeof NS.Slider>;
 export const makeSpan: Maker<typeof NS.Span>;
 export const makeStackLayout: Maker<typeof NS.StackLayout>;
 export const makeSwitch: Maker<typeof NS.Switch>;
-export const makeTabView: Maker<typeof NS.TabView>;
-export const makeTabViewItem: Maker<typeof NS.TabViewItem>;
+export const makeTabView: Maker<typeof NS.TabView, TabViewMakerOptions>;
+export const makeTabViewItem: Maker<typeof NS.TabViewItem, TabViewItemMakerOptions>;
 export const makeTextField: Maker<typeof NS.TextField>;
 export const makeTextView: Maker<typeof NS.TextView>;
 export const makeTimePicker: Maker<typeof NS.TimePicker>;
@@ -151,90 +165,90 @@ export const WebView: typeof NS.WebView;
 export const WrapLayout: typeof NS.WrapLayout;
 
 export class Prop {
-  constructor(key?: string, type?: string);
-  key: string;
-  class: string;
-  type: string;
-  value: any;
-  readonly parent: any;
+	constructor(key?: string, type?: string);
+	key: string;
+	class: string;
+	type: string;
+	value: any;
+	readonly parent: any;
 }
 export class KeyProp extends Prop { constructor(key?: string); }
 export class ArrayProp extends Prop { constructor(key?: string); }
 export class ItemTemplate {
-  constructor(key?: string);
-  key: string;
-  class: string;
-  set type(value: string);
-  set value(value: any);
-  readonly parent: any;
-  content: any;
-  defaultWrapper: string | (() => any);
-  patch(data: { view: any; index: number; item: any; data: any }): any;
-  createView(): any;
+	constructor(key?: string);
+	key: string;
+	class: string;
+	set type(value: string);
+	set value(value: any);
+	readonly parent: any;
+	content: any;
+	defaultWrapper: string | (() => any);
+	patch(data: { view: any; index?: number; item?: any; data?: any }): any;
+	createView(): any;
 }
 
 /** Extend this map for application-specific registered element names. */
 export interface NSCustomComponentsMap {}
 export interface ElementMap extends NSCustomComponentsMap {
-  AbsoluteLayout: NS.AbsoluteLayout & DOMElement;
-  ActionBar: NS.ActionBar & DOMElement;
-  ActionItem: NS.ActionItem & DOMElement;
-  ActivityIndicator: NS.ActivityIndicator & DOMElement;
-  Button: NS.Button & DOMElement;
-  ContentView: NS.ContentView & DOMElement;
-  DatePicker: NS.DatePicker & DOMElement;
-  DockLayout: NS.DockLayout & DOMElement;
-  FlexboxLayout: NS.FlexboxLayout & DOMElement;
-  FormattedString: NS.FormattedString & DOMElement;
-  Frame: NS.Frame & DOMElement;
-  GridLayout: NS.GridLayout & DOMElement;
-  HtmlView: NS.HtmlView & DOMElement;
-  Image: NS.Image & DOMElement;
-  Label: NS.Label & DOMElement;
-  ListPicker: NS.ListPicker & DOMElement;
-  ListView: NS.ListView & DOMElement;
-  NavigationButton: NS.NavigationButton & DOMElement;
-  Page: NS.Page & DOMElement;
-  Placeholder: NS.Placeholder & DOMElement;
-  Progress: NS.Progress & DOMElement;
-  ProxyViewContainer: NS.ProxyViewContainer & DOMElement;
-  RootLayout: NS.RootLayout & DOMElement;
-  ScrollView: NS.ScrollView & DOMElement;
-  SearchBar: NS.SearchBar & DOMElement;
-  SegmentedBar: NS.SegmentedBar & DOMElement;
-  SegmentedBarItem: NS.SegmentedBarItem & DOMElement;
-  Slider: NS.Slider & DOMElement;
-  Span: NS.Span & DOMElement;
-  StackLayout: NS.StackLayout & DOMElement;
-  Switch: NS.Switch & DOMElement;
-  TabView: NS.TabView & DOMElement;
-  TabViewItem: NS.TabViewItem & DOMElement;
-  TextField: NS.TextField & DOMElement;
-  TextView: NS.TextView & DOMElement;
-  TimePicker: NS.TimePicker & DOMElement;
-  WebView: NS.WebView & DOMElement;
-  WrapLayout: NS.WrapLayout & DOMElement;
-  Prop: Prop & DOMElement;
-  KeyProp: KeyProp & DOMElement;
-  ArrayProp: ArrayProp & DOMElement;
-  ItemTemplate: ItemTemplate & DOMElement;
+	AbsoluteLayout: NS.AbsoluteLayout & DOMElement;
+	ActionBar: NS.ActionBar & DOMElement;
+	ActionItem: NS.ActionItem & DOMElement;
+	ActivityIndicator: NS.ActivityIndicator & DOMElement;
+	Button: NS.Button & DOMElement;
+	ContentView: NS.ContentView & DOMElement;
+	DatePicker: NS.DatePicker & DOMElement;
+	DockLayout: NS.DockLayout & DOMElement;
+	FlexboxLayout: NS.FlexboxLayout & DOMElement;
+	FormattedString: NS.FormattedString & DOMElement;
+	Frame: NS.Frame & DOMElement;
+	GridLayout: NS.GridLayout & DOMElement;
+	HtmlView: NS.HtmlView & DOMElement;
+	Image: NS.Image & DOMElement;
+	Label: NS.Label & DOMElement;
+	ListPicker: NS.ListPicker & DOMElement;
+	ListView: NS.ListView & DOMElement;
+	NavigationButton: NS.NavigationButton & DOMElement;
+	Page: NS.Page & DOMElement;
+	Placeholder: NS.Placeholder & DOMElement;
+	Progress: NS.Progress & DOMElement;
+	ProxyViewContainer: NS.ProxyViewContainer & DOMElement;
+	RootLayout: NS.RootLayout & DOMElement;
+	ScrollView: NS.ScrollView & DOMElement;
+	SearchBar: NS.SearchBar & DOMElement;
+	SegmentedBar: NS.SegmentedBar & DOMElement;
+	SegmentedBarItem: NS.SegmentedBarItem & DOMElement;
+	Slider: NS.Slider & DOMElement;
+	Span: NS.Span & DOMElement;
+	StackLayout: NS.StackLayout & DOMElement;
+	Switch: NS.Switch & DOMElement;
+	TabView: NS.TabView & DOMElement;
+	TabViewItem: NS.TabViewItem & DOMElement;
+	TextField: NS.TextField & DOMElement;
+	TextView: NS.TextView & DOMElement;
+	TimePicker: NS.TimePicker & DOMElement;
+	WebView: NS.WebView & DOMElement;
+	WrapLayout: NS.WrapLayout & DOMElement;
+	Prop: Prop & DOMElement;
+	KeyProp: KeyProp & DOMElement;
+	ArrayProp: ArrayProp & DOMElement;
+	ItemTemplate: ItemTemplate & DOMElement;
 }
 export type Document = NS.ContentView & DOMNode & {
-  readonly documentElement: NS.Frame & DOMElement;
-  body: NS.Page & DOMElement;
-  readonly defaultView: Scope;
-  createElement<K extends keyof ElementMap>(name: K, ...args: any[]): ElementMap[K];
-  createElement(name: string, ...args: any[]): DOMElement;
-  createElementNS(namespace: string | null, name: string, ...args: any[]): DOMElement;
-  createTextNode(text: string): DOMNode;
-  createComment(data: string): DOMNode;
-  createDocumentFragment(): DOMNode;
-  createEvent(type: string, options?: EventOption): any;
+	readonly documentElement: NS.Frame & DOMElement;
+	body: NS.Page & DOMElement;
+	readonly defaultView: Scope;
+	createElement<K extends keyof ElementMap>(name: K, ...args: any[]): ElementMap[K];
+	createElement(name: string, ...args: any[]): DOMElement;
+	createElementNS(namespace: string | null, name: string, ...args: any[]): DOMElement;
+	createTextNode(text: string): DOMNode;
+	createComment(data: string): DOMNode;
+	createDocumentFragment(): DOMNode;
+	createEvent(type: string, options?: EventOption): any;
 };
 export interface Scope {
-  [name: string]: any;
-  Node: Constructor<DOMNode>;
-  Document: Constructor<Document>;
+	[name: string]: any;
+	Node: Constructor<DOMNode>;
+	Document: Constructor<Document>;
 }
 export const document: Document;
 export const scope: Scope;
